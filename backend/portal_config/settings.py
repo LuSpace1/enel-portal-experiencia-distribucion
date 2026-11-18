@@ -102,7 +102,8 @@ REST_FRAMEWORK = {
     },
 }
 
-# Dominios corporativos aceptados para entrar al portal. Vacio = cualquiera.
+# Dominios corporativos aceptados en la identificacion declarativa de analitica.
+# Vacio = cualquiera.
 PORTAL_CORREO_DOMINIOS = tuple(
     dominio.strip().lower()
     for dominio in os.getenv(

@@ -27,24 +27,6 @@ class LoginRateThrottle(SimpleRateThrottle):
         }
 
 
-class RegistroRateThrottle(SimpleRateThrottle):
-    """Limita altas locales por IP y correo."""
-
-    scope = "registro"
-
-    def get_rate(self):
-        return getattr(settings, "REGISTRO_THROTTLE_RATE", "30/hour")
-
-    def get_cache_key(self, request, view):
-        correo = ""
-        if isinstance(request.data, dict):
-            correo = str(request.data.get("email") or "").lower()
-        return self.cache_format % {
-            "scope": self.scope,
-            "ident": f"{self.get_ident(request)}:{correo}",
-        }
-
-
 class ScimRateThrottle(SimpleRateThrottle):
     """Limita el ritmo de peticiones SCIM por aplicación o usuario."""
 
