@@ -49,12 +49,15 @@ class MediaAssetAdmin(admin.ModelAdmin):
         "size",
         "width",
         "height",
+        "storage_backend",
         "created_at",
     )
     search_fields = ("original_name", "alt")
     readonly_fields = (
         "id",
         "file",
+        "storage_key",
+        "storage_backend",
         "mime_type",
         "size",
         "width",

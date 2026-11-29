@@ -113,9 +113,7 @@ class ContentRevision(models.Model):
 class ContentVersionSequence(models.Model):
     """Contador global y atomico para asignar el numero de cada publicacion."""
 
-    id = models.PositiveSmallIntegerField(
-        primary_key=True, default=1, editable=False
-    )
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     next_number = models.PositiveIntegerField(
         default=1, verbose_name="Proximo numero de version"
     )
@@ -129,10 +127,29 @@ class ContentVersionSequence(models.Model):
 
 
 class MediaAsset(models.Model):
-    """Imagen almacenada como binario en la base de datos (alcance del MVP)."""
+    """Imagen del CMS. Los bytes pueden vivir en S3 o en la base local."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    file = models.BinaryField(verbose_name="Archivo")
+    file = models.BinaryField(
+        verbose_name="Archivo local",
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="Solo se usa cuando el almacenamiento es la base de datos.",
+    )
+    storage_key = models.CharField(
+        max_length=1024,
+        blank=True,
+        default="",
+        editable=False,
+        verbose_name="Clave de almacenamiento",
+    )
+    storage_backend = models.CharField(
+        max_length=20,
+        default="database",
+        editable=False,
+        verbose_name="Almacenamiento",
+    )
     mime_type = models.CharField(max_length=100, verbose_name="Tipo de contenido")
     size = models.PositiveIntegerField(verbose_name="Tamano en bytes")
     width = models.PositiveIntegerField(null=True, blank=True, verbose_name="Ancho")

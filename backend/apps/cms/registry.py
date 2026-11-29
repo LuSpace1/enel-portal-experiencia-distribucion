@@ -6,6 +6,8 @@ contenido puede cambiar el CMS. Cada seccion tiene una clave estable y campos
 tipados. Los valores por defecto reproducen el contenido publicado actual.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -33,7 +35,7 @@ class FieldDef:
     max_length: int | None = None
     help_text: str = ""
     options: tuple[tuple[str, str], ...] = ()
-    item_fields: tuple["FieldDef", ...] = ()
+    item_fields: tuple[FieldDef, ...] = ()
     max_items: int = 40
     add_label: str = ""
 

@@ -5,7 +5,9 @@ import io
 import json
 import os
 
+from botocore.exceptions import ClientError
 from django.conf import settings
+from django.core.files.storage import default_storage
 from django.http import FileResponse
 from django.utils.http import content_disposition_header
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -318,7 +320,7 @@ def _process_image(upload) -> tuple[bytes, str, int, int]:
         with Image.open(io.BytesIO(raw)) as probe:
             probe.verify()
         image = Image.open(io.BytesIO(raw))
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+    except UnidentifiedImageError, OSError, Image.DecompressionBombError:
         raise ValidationError({"file": ["El archivo no es una imagen valida."]})
 
     image_format = (image.format or "").upper()
@@ -403,8 +405,24 @@ class MediaDetailView(APIView):
                 {"detail": "Imagen no encontrada."}, status=status.HTTP_404_NOT_FOUND
             )
 
-        payload = bytes(asset.file)
-        response = FileResponse(io.BytesIO(payload), content_type=asset.mime_type)
+        if asset.storage_backend == "s3" and asset.storage_key:
+            try:
+                stored_file = default_storage.open(asset.storage_key, "rb")
+            except OSError, ClientError:
+                return Response(
+                    {"detail": "Imagen no encontrada."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            response = FileResponse(stored_file, content_type=asset.mime_type)
+        elif asset.file is not None:
+            response = FileResponse(
+                io.BytesIO(bytes(asset.file)), content_type=asset.mime_type
+            )
+        else:
+            return Response(
+                {"detail": "Imagen no encontrada."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         image_format = next(
             (fmt for fmt, mime in MIME_BY_FORMAT.items() if mime == asset.mime_type),
             "",

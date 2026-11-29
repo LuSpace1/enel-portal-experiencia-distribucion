@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import copy
+import uuid
 from typing import Any
 
+from django.conf import settings
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -218,13 +222,9 @@ def restore_revision(user, revision: ContentRevision) -> ContentRevision:
         # Mismo orden de locks que publish() y discard_draft(): primero el
         # borrador y despues la publicacion, para evitar deadlocks.
         draft = _draft_qs().select_for_update().first()
-        revision = (
-            _published_qs().select_for_update().filter(pk=revision.pk).first()
-        )
+        revision = _published_qs().select_for_update().filter(pk=revision.pk).first()
         if revision is None:
-            raise RevisionConflict(
-                "Solo se puede restaurar una version publicada."
-            )
+            raise RevisionConflict("Solo se puede restaurar una version publicada.")
         if revision.is_current:
             raise RevisionConflict(
                 "La version vigente ya esta publicada. Edita el borrador para cambiarla."
@@ -233,8 +233,7 @@ def restore_revision(user, revision: ContentRevision) -> ContentRevision:
         normalized = normalize_payload(revision.payload)
         fecha = revision.published_at or revision.created_at
         mensaje = (
-            f"Restaurada version v{revision.version_number} "
-            f"del {fecha:%d-%m-%Y %H:%M}"
+            f"Restaurada version v{revision.version_number} del {fecha:%d-%m-%Y %H:%M}"
         )
 
         if draft is None:
@@ -307,6 +306,13 @@ def list_versions():
     )
 
 
+_EXTENSION_BY_MIME = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+}
+
+
 def create_media(
     *,
     file_bytes: bytes,
@@ -318,17 +324,42 @@ def create_media(
     alt: str,
     user,
 ) -> MediaAsset:
-    return MediaAsset.objects.create(
-        file=file_bytes,
-        mime_type=mime_type,
-        size=len(file_bytes),
-        width=width,
-        height=height,
-        checksum=checksum,
-        original_name=original_name[:255],
-        alt=alt[:255],
-        created_by=user if getattr(user, "is_authenticated", False) else None,
-    )
+    """Crea el registro y guarda los bytes en S3 o en la base local.
+
+    El modo se controla con USE_S3. En S3 se guarda una clave estable y se
+    mantiene la base liviana; en local se conserva el comportamiento previo.
+    """
+    asset_id = uuid.uuid4()
+    storage_backend = "database"
+    storage_key = ""
+    file_data = file_bytes
+
+    if getattr(settings, "USE_S3", False):
+        extension = _EXTENSION_BY_MIME.get(mime_type, "bin")
+        requested_key = f"{settings.S3_MEDIA_PREFIX}/{asset_id}.{extension}"
+        storage_key = default_storage.save(requested_key, ContentFile(file_bytes))
+        storage_backend = "s3"
+        file_data = None
+
+    try:
+        return MediaAsset.objects.create(
+            id=asset_id,
+            file=file_data,
+            storage_key=storage_key,
+            storage_backend=storage_backend,
+            mime_type=mime_type,
+            size=len(file_bytes),
+            width=width,
+            height=height,
+            checksum=checksum,
+            original_name=original_name[:255],
+            alt=alt[:255],
+            created_by=user if getattr(user, "is_authenticated", False) else None,
+        )
+    except Exception:
+        if storage_backend == "s3" and storage_key:
+            default_storage.delete(storage_key)
+        raise
 
 
 def build_payload() -> dict[str, Any]:

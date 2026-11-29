@@ -1,4 +1,4 @@
-# Portal Enel Distribución
+# Portal de Experiencia — Enel Distribución
 
 Portal interactivo de Enel Distribución Chile. Es una sola página que se recorre con scroll: el contenido se arma mientras bajas, con animaciones, videos de fondo y galerías. Incluye un CMS propio para que P&O actualice el contenido sin desplegar código.
 
@@ -22,12 +22,12 @@ El orden publicado de las secciones del CMS alimenta a la vez la página, el hea
 ## Tecnologías
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4, Motion, Zustand, shadcn/ui, TipTap
-- **Backend:** Django 6, Django REST Framework, PostgreSQL 18
+- **Backend:** Django 6, Django REST Framework, PostgreSQL 16
 - **Lint y formato:** oxlint, Prettier, ruff
 
 ## Base de datos
 
-PostgreSQL debe estar corriendo en `127.0.0.1:5432`. La base y el rol de este proyecto son independientes de otros portales:
+PostgreSQL 16 debe estar corriendo en `127.0.0.1:5432`. La base y el rol de este proyecto son independientes de otros portales:
 
 ```sql
 ALTER ROLE postgres WITH PASSWORD '<contraseña>';
@@ -40,7 +40,7 @@ Copia `.env.example` a `.env`, define la contraseña local y ajusta las credenci
 
 ## Cómo correrlo
 
-Necesitas Python 3.12+, Node.js, PostgreSQL y [uv](https://docs.astral.sh/uv/).
+Necesitas Python 3.14, Node.js, PostgreSQL 16 y [uv](https://docs.astral.sh/uv/).
 
 ```bash
 # Backend
@@ -75,12 +75,16 @@ Cada publicación crea una **versión numerada** (v1, v2, v3…) que queda en el
 
 La interfaz incluye una guía **¿Cómo funciona?**, un estado permanente del borrador en la barra lateral, aviso al salir con cambios sin guardar y confirmación de publicación que distingue contenido y orden. Restaurar advierte si va a reemplazar un borrador con cambios.
 
+### Almacenamiento de imágenes
+
+En local las imágenes del CMS permanecen en PostgreSQL y no requieren AWS. En entornos compartidos se activa `USE_S3=true` y los bytes se guardan en un bucket privado; PostgreSQL conserva metadatos, permisos y referencias. La configuración y los prefijos están en `backend/.env.example`.
+
 ## KPIs
 
 El portal mide adopción sin depender todavía del SSO corporativo. El acceso exige una cuenta habilitada y se inicia con Enel ID o correo corporativo y contraseña. No hay registro público: las cuentas y roles se aprovisionan por CompAC/SCIM y, mientras no exista SSO, las cuentas operativas se crean desde el Admin de Django. La identidad autenticada queda ligada a `Visitante`; el SSO corporativo reemplazará el login local más adelante. Una visita se cierra a los 30 minutos de inactividad y se registran secciones vistas, tiempo por sección, interacción con recursos críticos y profundidad del recorrido. Al llegar a Cierre se ofrece un Likert 1–5 con reseña opcional, una vez por visita.
 
 - Especificación y definiciones: `docs/KPIS.md`.
-- Recolección: `POST /api/analytics/eventos/` (público, detrás de la VPN).
+- Recolección: `POST /api/analytics/eventos/` (público).
 - Tablero: `/cms/kpis`, visible para `CMS_Admin`.
 - Exportación: `GET /api/analytics/admin/export/` en CSV.
 

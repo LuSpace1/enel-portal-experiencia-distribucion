@@ -157,10 +157,63 @@ PORTAL_ADMIN_ROLE = os.getenv("PORTAL_ADMIN_ROLE", "Portal_Admin")
 # confirmacion con Enel/CompAC; configurables por entorno.
 CMS_ADMIN_ROLE = os.getenv("CMS_ADMIN_ROLE", "CMS_Admin")
 
-# Limites de imagenes del CMS (MVP: binarios en la base de datos).
+# Limites de imagenes del CMS. Con USE_S3=true los bytes se guardan en S3;
+# en local se mantiene el almacenamiento del equipo.
+# Almacenamiento de S3: bucket privado, prefijo por aplicacion y rol IAM.
 CMS_IMAGE_MAX_BYTES = int(os.getenv("CMS_IMAGE_MAX_BYTES", str(5 * 1024 * 1024)))
 CMS_IMAGE_MAX_DIMENSION = int(os.getenv("CMS_IMAGE_MAX_DIMENSION", "2560"))
 CMS_IMAGE_ALLOWED_TYPES = ("image/jpeg", "image/png", "image/webp")
+
+# Archivos multimedia. La configuracion es por entorno: local no requiere AWS
+# y los entornos compartidos usan un bucket separado.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+USE_S3 = os.getenv("USE_S3", "false").strip().lower() in ("1", "true", "yes")
+AWS_STORAGE_BUCKET_NAME = os.getenv("AWS_STORAGE_BUCKET_NAME", "").strip()
+AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", "").strip()
+AWS_S3_ENDPOINT_URL = os.getenv("AWS_S3_ENDPOINT_URL", "").strip()
+AWS_S3_CUSTOM_DOMAIN = os.getenv("AWS_S3_CUSTOM_DOMAIN", "").strip()
+S3_MEDIA_PREFIX = os.getenv("S3_MEDIA_PREFIX", "mvp/cms").strip("/")
+
+if USE_S3:
+    if not AWS_STORAGE_BUCKET_NAME:
+        raise RuntimeError("Falta AWS_STORAGE_BUCKET_NAME con USE_S3=true")
+
+    _s3_options = {
+        "bucket_name": AWS_STORAGE_BUCKET_NAME,
+        "default_acl": None,
+        "file_overwrite": False,
+        "querystring_auth": False,
+        "object_parameters": {
+            "CacheControl": "public, max-age=31536000, immutable",
+        },
+        "signature_version": "s3v4",
+    }
+    if AWS_S3_REGION_NAME:
+        _s3_options["region_name"] = AWS_S3_REGION_NAME
+    if AWS_S3_ENDPOINT_URL:
+        _s3_options["endpoint_url"] = AWS_S3_ENDPOINT_URL
+    if AWS_S3_CUSTOM_DOMAIN:
+        _s3_options["custom_domain"] = AWS_S3_CUSTOM_DOMAIN
+
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": _s3_options,
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
+else:
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
 
 # Lista opcional de grupos que SCIM puede crear. Vacia = catalogo dinamico.
 # El rol de administracion del portal siempre esta permitido.
