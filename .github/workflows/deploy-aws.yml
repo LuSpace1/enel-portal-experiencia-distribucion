@@ -1,0 +1,130 @@
+name: CI y Despliegue AWS (ECR + SSM)
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main, "feature/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  validate-backend:
+    name: Lint y pruebas backend
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: portal_enel
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DEBUG: "True"
+      DB_NAME: portal_enel
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14"
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run python manage.py test
+
+  validate-frontend:
+    name: Lint y build frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  publish-and-deploy:
+    name: Build ECR y despliegue SSM en EC2
+    needs: [validate-backend, validate-frontend]
+    if: >-
+      (github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
+      || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar habilitación de despliegue AWS
+        id: gate
+        run: |
+          if [ "${{ vars.AWS_DEPLOY_ENABLED }}" != "true" ]; then
+            echo "AWS_DEPLOY_ENABLED != true; omitiendo publicación ECR/SSM."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.enabled == 'true'
+
+      - name: Configurar credenciales AWS (OIDC)
+        if: steps.gate.outputs.enabled == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'sa-east-1' }}
+
+      - name: Login en Amazon ECR
+        if: steps.gate.outputs.enabled == 'true'
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build y push de imagen inmutable a ECR
+        if: steps.gate.outputs.enabled == 'true'
+        id: build
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          REPOSITORY: ${{ vars.ECR_REPOSITORY || 'hseq/enel-portal-experiencia-distribucion' }}
+          IMAGE_TAG: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}-${{ github.sha }}
+        run: |
+          SHORT_TAG="sha-${GITHUB_SHA::7}"
+          docker build -t "$REGISTRY/$REPOSITORY:$SHORT_TAG" -t "$REGISTRY/$REPOSITORY:$IMAGE_TAG" .
+          docker push "$REGISTRY/$REPOSITORY:$SHORT_TAG"
+          docker push "$REGISTRY/$REPOSITORY:$IMAGE_TAG"
+          echo "tag=$SHORT_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Ordenar despliegue en EC2 vía AWS SSM
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          DEPLOY_SERVICE: ${{ vars.DEPLOY_SERVICE || 'dx' }}
+          IMAGE_TAG: ${{ steps.build.outputs.tag }}
+        run: |
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "Deploy $DEPLOY_SERVICE $IMAGE_TAG" \
+            --parameters "commands=[\"/opt/hseq/deploy.sh $DEPLOY_SERVICE $IMAGE_TAG\"]" \
+            --query "Command.CommandId" \
+            --output text)
+          aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID"
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID" --query "[Status,StandardOutputContent,StandardErrorContent]"
