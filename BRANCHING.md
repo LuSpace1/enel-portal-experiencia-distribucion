@@ -12,7 +12,7 @@ y solo recibe promociones desde `develop`.
 | Rama | Propósito | Regla |
 | --- | --- | --- |
 | `feature/<tema>` | Cambio nuevo, corrección o experimento | Sale de `develop` y se integra en `develop`. |
-| `develop` | Integración y pruebas | Todo cambio llega aquí antes de producción. |
+| `develop` | Integración y verificación | Todo cambio llega aquí antes de producción. |
 | `main` | Producción | Solo recibe `develop`; no admite commits directos. |
 
 No se mantiene una rama `production` separada. Las diferencias entre ambientes
@@ -24,7 +24,7 @@ se controlan con variables de entorno y una imagen versionada.
 git switch develop
 git pull --ff-only
 git switch -c feature/mi-cambio
-# cambios y pruebas
+# cambios y verificación
 git add -A
 git commit -m "feat(scope): describe el cambio"
 
@@ -42,6 +42,6 @@ No se usan ramas por servidor.
 ## Reglas
 
 - No subir `.env`, credenciales, bases de datos ni archivos generados.
-- Ejecutar pruebas y linters antes de promover a `main`.
+- Ejecutar linters y verificar el build antes de promover a `main`.
 - No reescribir el historial de `main`.
 - Los secretos y la configuración de AWS viven fuera del repositorio.
