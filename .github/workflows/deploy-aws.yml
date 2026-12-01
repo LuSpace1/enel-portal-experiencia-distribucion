@@ -19,7 +19,7 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: portal_enel
+          POSTGRES_DB: dx_db
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
         ports:
@@ -31,7 +31,7 @@ jobs:
           --health-retries=5
     env:
       DEBUG: "True"
-      DB_NAME: portal_enel
+      DB_NAME: dx_db
       DB_USER: postgres
       DB_PASSWORD: postgres
       DB_HOST: 127.0.0.1

@@ -31,7 +31,7 @@ PostgreSQL 16 debe estar corriendo en `127.0.0.1:5432`. La base y el rol de este
 
 ```sql
 ALTER ROLE postgres WITH PASSWORD '<contraseña>';
-CREATE DATABASE portal_enel OWNER postgres ENCODING 'UTF8';
+CREATE DATABASE dx_db OWNER postgres ENCODING 'UTF8';
 ```
 
 La aplicación usa el superusuario `postgres` como única credencial de base, igual que `portal-sig`.
