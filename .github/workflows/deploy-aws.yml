@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [develop, main]
   push:
-    branches: [develop, main, "feature/**"]
+    branches: [develop, main, deploy/aws]
   workflow_dispatch:
 
 permissions:
