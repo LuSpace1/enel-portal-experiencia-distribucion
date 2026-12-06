@@ -30,10 +30,10 @@ rsync -a \
   --exclude '.ruff_cache' \
   --exclude '__pycache__' \
   --exclude '*.pyc' \
-  --exclude '.env' \
-  --exclude '.env.*' \
   --include '.env.example' \
   --include '.env.windows.example' \
+  --exclude '.env' \
+  --exclude '.env.*' \
   --exclude 'media/' \
   --exclude 'tests/' \
   --exclude 'apps/*/tests/' \
