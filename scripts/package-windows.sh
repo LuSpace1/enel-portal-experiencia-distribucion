@@ -41,6 +41,7 @@ rsync -a \
 
 rsync -a "${ROOT_DIR}/frontend/dist/" "${STAGE_DIR}/frontend/dist/"
 rsync -a "${ROOT_DIR}/deploy/" "${STAGE_DIR}/deploy/"
+cp "${ROOT_DIR}/setup.bat" "${STAGE_DIR}/setup.bat"
 
 rm -f "${OUT_DIR}/${ZIP_NAME}"
 (cd "${STAGE_DIR}" && python3 -m zipfile -c "${OUT_DIR}/${ZIP_NAME}" .)
