@@ -45,3 +45,9 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.sw?
+
+# Paquetes locales Windows
+dist-release/
+!.env.windows.example
+!**/.env.windows.example
+staticfiles/
