@@ -1,8 +1,8 @@
 from django.conf import settings
 
-DEFAULT_ADMIN_ROLE = "Portal_Admin"
+DEFAULT_ADMIN_ROLE = "DX_Admin"
 
-PROPOSED_CMS_ADMIN = "CMS_Admin"
+PROPOSED_CMS_ADMIN = "DX_CMS_Admin"
 PROPOSED_ROLES = (PROPOSED_CMS_ADMIN,)
 
 ROLE_LABELS = {

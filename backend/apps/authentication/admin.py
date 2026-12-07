@@ -68,7 +68,7 @@ class UserAdmin(BaseUserAdmin):
                     "effective_access",
                 ),
                 "description": (
-                    "Asigna el grupo 'CMS_Admin' para otorgar permisos editoriales en /cms. "
+                    "Asigna el grupo 'DX_CMS_Admin' para otorgar permisos editoriales en /cms. "
                     "Los usuarios sin grupo tienen acceso de solo lectura (Lector) al portal."
                 ),
             },
@@ -262,7 +262,7 @@ except admin.sites.NotRegistered:
 @admin.register(Group)
 class GroupAdmin(BaseGroupAdmin):
     """
-    Grupo técnico de Enel / CompAC (CMS_Admin, Portal_Admin).
+    Grupo técnico de Enel / CompAC (DX_CMS_Admin, DX_Admin).
 
     Reemplaza la lista cruda de permisos técnicos de Django por un panel legible
     que explica las capacidades del rol en el portal.
