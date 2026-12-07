@@ -15,7 +15,7 @@ def can_manage_cms(user) -> bool:
     """
     El usuario puede administrar todo el CMS.
 
-    Solo `CMS_Admin` (o un superusuario) tiene acceso. `Portal_Admin` no otorga
+    Solo `DX_CMS_Admin` (o un superusuario) tiene acceso. `DX_Admin` no otorga
     permisos editoriales: es un rol tecnico separado para identidad/SCIM.
     """
     return user_has_group(user, [cms_admin_role_name()])

@@ -151,11 +151,10 @@ OAUTH2_PROVIDER = {
 
 # Rol tecnico que administra el contenido de este sitio.
 # Nombre propuesto: debe confirmarse con Enel/CompAC antes de produccion.
-PORTAL_ADMIN_ROLE = os.getenv("PORTAL_ADMIN_ROLE", "Portal_Admin")
+PORTAL_ADMIN_ROLE = os.getenv("PORTAL_ADMIN_ROLE", "DX_Admin")
 
-# Roles del CMS. Nombres propuestos en docs/CMS_FEATURE.md, pendientes de
-# confirmacion con Enel/CompAC; configurables por entorno.
-CMS_ADMIN_ROLE = os.getenv("CMS_ADMIN_ROLE", "CMS_Admin")
+# Roles del CMS. Configurables por entorno.
+CMS_ADMIN_ROLE = os.getenv("CMS_ADMIN_ROLE", "DX_CMS_Admin")
 
 # Limites de imagenes del CMS. Con USE_S3=true los bytes se guardan en S3;
 # en local se mantiene el almacenamiento del equipo.
