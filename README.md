@@ -85,7 +85,7 @@ El portal mide adopción sin depender todavía del SSO corporativo. El acceso ex
 
 - Especificación y definiciones: `docs/KPIS.md`.
 - Recolección: `POST /api/analytics/eventos/` (público).
-- Tablero: `/cms/kpis`, visible para `CMS_Admin`.
+- Tablero: `/cms/kpis`, visible para `DX_CMS_Admin`.
 - Exportación: `GET /api/analytics/admin/export/` en CSV.
 
 ---
