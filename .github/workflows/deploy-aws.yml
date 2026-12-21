@@ -2,9 +2,9 @@ name: CI y Despliegue AWS (ECR + SSM)
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [deploy/aws]
   push:
-    branches: [develop, main, deploy/aws]
+    branches: [deploy/aws]
   workflow_dispatch:
 
 permissions:
@@ -69,7 +69,7 @@ jobs:
     name: Build ECR y despliegue SSM en EC2
     needs: [validate-backend, validate-frontend]
     if: >-
-      (github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
+      (github.event_name == 'push' && github.ref == 'refs/heads/deploy/aws')
       || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
