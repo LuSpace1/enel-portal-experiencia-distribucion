@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acceso restringido</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 48px 24px;
+      background: #fff;
+      color: #1f2933;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    main {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    p {
+      margin: 0 0 16px;
+    }
+    .nota {
+      color: #52606d;
+      font-size: 14px;
+    }
+    form {
+      margin: 0;
+    }
+    button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #1d4ed8;
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>403 · Acceso restringido</h1>
+    <p>Tu cuenta no tiene autorización para entrar al panel de administración. Si necesitas acceso, contacta al administrador del sistema.</p>
+    {% if request.user.is_authenticated %}
+      <p class="nota">Sesión iniciada como {{ request.user.get_full_name|default:request.user.username }}.</p>
+      <form action="{% url 'admin:logout' %}" method="post">
+        {% csrf_token %}
+        <button type="submit">Cerrar sesión</button>
+      </form>
+    {% endif %}
+  </main>
+</body>
+</html>
